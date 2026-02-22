@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Expense Tracker</title>
+
+  <!-- jQuery from CDN -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+  <style>
+    /* ---- Basic Reset ---- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f2f5;
+      color: #333;
+    }
+
+    /* ---- Page Header ---- */
+    header {
+      background-color: #4a90e2;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      font-size: 24px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    /* ---- Main container in the center ---- */
+    .container {
+      max-width: 500px;
+      margin: 30px auto;
+      padding: 0 16px;
+    }
+
+    /* ---- Balance Card ---- */
+    .balance-card {
+      background: white;
+      border-radius: 10px;
+      padding: 24px;
+      text-align: center;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .balance-card h2 {
+      font-size: 14px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    /* Total balance number */
+    #totalBalance {
+      font-size: 38px;
+      font-weight: bold;
+      color: #4a90e2;
+    }
+
+    /* ---- Income / Expense summary row ---- */
+    .summary {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .summary-box {
+      flex: 1;
+      background: white;
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .summary-box h3 {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 6px;
+    }
+
+    .summary-box span {
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    /* Green for income, red for expense */
+    .income-amount  { color: #27ae60; }
+    .expense-amount { color: #e74c3c; }
+
+    /* ---- Add Expense Form ---- */
+    .form-card {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .form-card h2 {
+      font-size: 16px;
+      margin-bottom: 14px;
+      color: #444;
+    }
+
+    /* Each form row */
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    /* Highlight border on focus */
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: #4a90e2;
+    }
+
+    /* Error message under a field */
+    .error-msg {
+      color: #e74c3c;
+      font-size: 12px;
+      margin-top: 4px;
+      display: none; /* hidden by default, shown by JS */
+    }
+
+    /* Add button */
+    #btnAdd {
+      width: 100%;
+      padding: 12px;
+      background: #4a90e2;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    #btnAdd:hover {
+      background: #357abd;
+    }
+
+    /* ---- Expense List ---- */
+    .list-card {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .list-header h2 {
+      font-size: 16px;
+      color: #444;
+    }
+
+    /* Clear All button */
+    #btnClear {
+      background: none;
+      border: 1px solid #e74c3c;
+      color: #e74c3c;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    #btnClear:hover {
+      background: #e74c3c;
+      color: white;
+    }
+
+    /* Empty state message */
+    #emptyMsg {
+      text-align: center;
+      color: #aaa;
+      font-size: 14px;
+      padding: 20px 0;
+    }
+
+    /* Single expense row */
+    .expense-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .expense-item:last-child {
+      border-bottom: none;
+    }
+
+    /* Left side: category dot + name */
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Colored dot shows category */
+    .category-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .item-name {
+      font-size: 14px;
+      font-weight: bold;
+      color: #333;
+    }
+
+    .item-category {
+      font-size: 12px;
+      color: #aaa;
+    }
+
+    /* Right side: amount + delete button */
+    .item-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .item-amount {
+      font-size: 15px;
+      font-weight: bold;
+    }
+
+    /* Red if expense, green if income */
+    .item-amount.expense { color: #e74c3c; }
+    .item-amount.income  { color: #27ae60; }
+
+    /* Delete (×) button */
+    .btn-delete {
+      background: none;
+      border: none;
+      color: #ccc;
+      font-size: 18px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .btn-delete:hover {
+      color: #e74c3c;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Page Title -->
+  <header>💰 Expense Tracker</header>
+
+  <div class="container">
+
+    <!-- ===== BALANCE CARD ===== -->
+    <div class="balance-card">
+      <h2>Total Balance</h2>
+      <div id="totalBalance">₹0.00</div>
+    </div>
+
+    <!-- ===== INCOME / EXPENSE SUMMARY ===== -->
+    <div class="summary">
+      <div class="summary-box">
+        <h3>Income</h3>
+        <span class="income-amount" id="totalIncome">₹0.00</span>
+      </div>
+      <div class="summary-box">
+        <h3>Expenses</h3>
+        <span class="expense-amount" id="totalExpense">₹0.00</span>
+      </div>
+    </div>
+
+    <!-- ===== ADD TRANSACTION FORM ===== -->
+    <div class="form-card">
+      <h2>Add Transaction</h2>
+
+      <!-- Description -->
+      <div class="form-group">
+        <label for="description">Description</label>
+        <input type="text" id="description" placeholder="e.g. Groceries, Salary..." />
+        <div class="error-msg" id="descError">Please enter a description.</div>
+      </div>
+
+      <!-- Amount -->
+      <div class="form-group">
+        <label for="amount">Amount (₹)</label>
+        <input type="number" id="amount" placeholder="e.g. 500" min="0" />
+        <div class="error-msg" id="amountError">Please enter a valid amount.</div>
+      </div>
+
+      <!-- Type: Income or Expense -->
+      <div class="form-group">
+        <label for="type">Type</label>
+        <select id="type">
+          <option value="expense">Expense</option>
+          <option value="income">Income</option>
+        </select>
+      </div>
+
+      <!-- Category -->
+      <div class="form-group">
+        <label for="category">Category</label>
+        <select id="category">
+          <option value="Food">🍔 Food</option>
+          <option value="Transport">🚌 Transport</option>
+          <option value="Shopping">🛍️ Shopping</option>
+          <option value="Bills">📄 Bills</option>
+          <option value="Health">🏥 Health</option>
+          <option value="Salary">💼 Salary</option>
+          <option value="Other">📦 Other</option>
+        </select>
+      </div>
+
+      <!-- Submit button -->
+      <button id="btnAdd">+ Add Transaction</button>
+    </div>
+
+    <!-- ===== TRANSACTION LIST ===== -->
+    <div class="list-card">
+      <div class="list-header">
+        <h2>Transactions</h2>
+        <button id="btnClear">Clear All</button>
+      </div>
+
+      <!-- Shows when no transactions exist -->
+      <p id="emptyMsg">No transactions yet. Add one above!</p>
+
+      <!-- Transactions will be added here by JavaScript -->
+      <div id="transactionList"></div>
+    </div>
+
+  </div><!-- /container -->
+
+
+  <script>
+    // =====================================================
+    // EXPENSE TRACKER — JavaScript with jQuery
+    // =====================================================
+
+    // This array holds all our transactions in memory
+    var transactions = [];
+
+    // Color for each category dot
+    var categoryColors = {
+      "Food":      "#e67e22",
+      "Transport": "#3498db",
+      "Shopping":  "#9b59b6",
+      "Bills":     "#e74c3c",
+      "Health":    "#1abc9c",
+      "Salary":    "#27ae60",
+      "Other":     "#95a5a6"
+    };
+
+
+    // ---- FUNCTION: Add a new transaction ----
+    function addTransaction() {
+
+      // Read values from the form using jQuery
+      var desc     = $("#description").val().trim();
+      var amount   = parseFloat($("#amount").val());
+      var type     = $("#type").val();       // "income" or "expense"
+      var category = $("#category").val();
+
+      // --- Validate: check if fields are filled correctly ---
+      var isValid = true;
+
+      if (desc === "") {
+        $("#descError").show();    // show error message
+        isValid = false;
+      } else {
+        $("#descError").hide();    // hide error if ok
+      }
+
+      if (isNaN(amount) || amount <= 0) {
+        $("#amountError").show();
+        isValid = false;
+      } else {
+        $("#amountError").hide();
+      }
+
+      // Stop here if form has errors
+      if (!isValid) return;
+
+      // --- Create a transaction object ---
+      var transaction = {
+        id:          Date.now(),   // unique ID using timestamp
+        description: desc,
+        amount:      amount,
+        type:        type,
+        category:    category
+      };
+
+      // Add it to our array
+      transactions.push(transaction);
+
+      // Save to localStorage so data stays after page refresh
+      saveToStorage();
+
+      // Update the UI
+      renderTransactions();
+      updateSummary();
+
+      // Clear the form inputs
+      $("#description").val("");
+      $("#amount").val("");
+    }
+
+
+    // ---- FUNCTION: Delete one transaction by its ID ----
+    function deleteTransaction(id) {
+
+      // Keep all transactions EXCEPT the one with this id
+      transactions = transactions.filter(function(t) {
+        return t.id !== id;
+      });
+
+      saveToStorage();
+      renderTransactions();
+      updateSummary();
+    }
+
+
+    // ---- FUNCTION: Draw all transactions in the list ----
+    function renderTransactions() {
+
+      var $list = $("#transactionList");
+      $list.empty(); // clear old items first
+
+      // Show/hide the empty message
+      if (transactions.length === 0) {
+        $("#emptyMsg").show();
+        return;
+      } else {
+        $("#emptyMsg").hide();
+      }
+
+      // Loop through transactions (newest first)
+      var reversed = transactions.slice().reverse();
+
+      reversed.forEach(function(t) {
+
+        var sign       = t.type === "income" ? "+" : "-";
+        var colorClass = t.type === "income" ? "income" : "expense";
+        var dotColor   = categoryColors[t.category] || "#aaa";
+
+        // Build the HTML for one row using jQuery
+        var $item = $("<div class='expense-item'></div>");
+
+        $item.html(
+          "<div class='item-left'>" +
+            "<div class='category-dot' style='background:" + dotColor + "'></div>" +
+            "<div>" +
+              "<div class='item-name'>" + t.description + "</div>" +
+              "<div class='item-category'>" + t.category + "</div>" +
+            "</div>" +
+          "</div>" +
+          "<div class='item-right'>" +
+            "<span class='item-amount " + colorClass + "'>" + sign + "₹" + t.amount.toFixed(2) + "</span>" +
+            "<button class='btn-delete' data-id='" + t.id + "'>×</button>" +
+          "</div>"
+        );
+
+        $list.append($item);
+      });
+    }
+
+
+    // ---- FUNCTION: Update balance, income, expense totals ----
+    function updateSummary() {
+
+      var totalIncome  = 0;
+      var totalExpense = 0;
+
+      // Add up income and expenses separately
+      transactions.forEach(function(t) {
+        if (t.type === "income") {
+          totalIncome += t.amount;
+        } else {
+          totalExpense += t.amount;
+        }
+      });
+
+      var balance = totalIncome - totalExpense;
+
+      // Update the display using jQuery
+      $("#totalBalance").text("₹" + balance.toFixed(2));
+      $("#totalIncome").text("₹"  + totalIncome.toFixed(2));
+      $("#totalExpense").text("₹" + totalExpense.toFixed(2));
+
+      // Change balance color: red if negative, blue if positive
+      if (balance < 0) {
+        $("#totalBalance").css("color", "#e74c3c");
+      } else {
+        $("#totalBalance").css("color", "#4a90e2");
+      }
+    }
+
+
+    // ---- FUNCTION: Save transactions array to localStorage ----
+    function saveToStorage() {
+      localStorage.setItem("transactions", JSON.stringify(transactions));
+    }
+
+
+    // ---- FUNCTION: Load transactions from localStorage on page load ----
+    function loadFromStorage() {
+      var saved = localStorage.getItem("transactions");
+      if (saved) {
+        transactions = JSON.parse(saved);
+      }
+    }
+
+
+    // =====================================================
+    // EVENT LISTENERS (using jQuery)
+    // =====================================================
+
+    // When "Add Transaction" button is clicked
+    $("#btnAdd").on("click", function() {
+      addTransaction();
+    });
+
+    // When "Clear All" button is clicked
+    $("#btnClear").on("click", function() {
+      if (transactions.length === 0) return;
+
+      // Ask user to confirm before deleting everything
+      if (confirm("Delete all transactions?")) {
+        transactions = [];
+        saveToStorage();
+        renderTransactions();
+        updateSummary();
+      }
+    });
+
+    // When a delete (×) button is clicked — use event delegation
+    // because these buttons are created dynamically by JS
+    $("#transactionList").on("click", ".btn-delete", function() {
+      var id = parseInt($(this).data("id"));
+      deleteTransaction(id);
+    });
+
+    // Allow pressing Enter key to submit the form
+    $("#description, #amount").on("keypress", function(e) {
+      if (e.key === "Enter") {
+        addTransaction();
+      }
+    });
+
+
+    // =====================================================
+    // START: Load saved data and draw the page
+    // =====================================================
+    loadFromStorage();
+    renderTransactions();
+    updateSummary();
+
+  </script>
+
+</body>
+</html>
